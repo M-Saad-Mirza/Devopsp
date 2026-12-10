@@ -1,0 +1,17 @@
+Handover AI sample: Atlas customer portal — proposed revision
+This is fictional data for local evaluation.
+
+Project owner: Ayesha Khan.
+The Atlas portal helps customers see their service requests and invoices.
+The current release milestone is 22 January 2027.
+
+Decision: Use PostgreSQL as the application database because the team already maintains it.
+Decision: Keep authentication in the FastAPI server. The desktop client must not make authorization decisions.
+Decision: Store project documents on the company machine and keep the model local.
+
+Task: Bilal Ahmed will finish the account-recovery screen by 12 January 2027.
+Task: Sara Ali will review the database backup procedure by 14 January 2027.
+
+Risk: The support team has not yet approved the final invoice wording.
+Reason for revision: The team agreed to allow another week for acceptance testing.
+Handover contact: Ayesha Khan, project manager.

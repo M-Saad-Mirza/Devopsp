@@ -1,0 +1,26 @@
+{
+  "name": "handover-ai-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Handover AI desktop shell for the local FastAPI application",
+  "main": "main.cjs",
+  "author": "Handover AI project team",
+  "scripts": {
+    "start": "electron .",
+    "check": "node --check main.cjs",
+    "package:win": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "45.6.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.handoverai.desktop",
+    "productName": "Handover AI",
+    "asar": true,
+    "directories": { "output": "release" },
+    "files": ["main.cjs", "package.json"],
+    "win": { "target": [{ "target": "portable", "arch": ["x64"] }] },
+    "artifactName": "Handover-AI-Desktop-${version}-${arch}.${ext}"
+  }
+}

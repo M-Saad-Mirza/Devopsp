@@ -1,0 +1,81 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: postgres-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: postgres
+  template:
+    metadata:
+      labels:
+        app: postgres
+    spec:
+      containers:
+      - name: postgres
+        image: postgres:16-alpine
+        env:
+        - name: POSTGRES_USER
+          value: "handover"
+        - name: POSTGRES_PASSWORD
+          value: "handover123"
+        - name: POSTGRES_DB
+          value: "handover_ai_v2"
+        ports:
+        - containerPort: 5432
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: postgres-service
+spec:
+  selector:
+    app: postgres
+  ports:
+    - protocol: TCP
+      port: 5432
+      targetPort: 5432
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: handover-ai-deployment
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: handover-ai
+  template:
+    metadata:
+      labels:
+        app: handover-ai
+    spec:
+      containers:
+      - name: handover-ai
+        image: handover-ai:v1
+        imagePullPolicy: Never
+        command: ["sh", "-c", "python -m app.bootstrap --demo && uvicorn app.main:app --host 0.0.0.0 --port 8000"]
+        ports:
+        - containerPort: 8000
+        env:
+        - name: DATABASE_URL
+          value: "postgresql+psycopg://handover:handover123@postgres-service:5432/handover_ai_v2"
+        - name: SECRET_KEY
+          value: "super_secret_semester_project_key_1234567890"
+        - name: DATA_DIR
+          value: "data"
+        - name: CORS_ORIGINS
+          value: "*"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: handover-ai-service
+spec:
+  selector:
+    app: handover-ai
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 8000

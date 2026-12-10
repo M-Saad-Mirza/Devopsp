@@ -1,0 +1,15 @@
+# Optional local model stack. Install after requirements.txt.
+# Model weights are downloaded explicitly using app.services.prepare_models.
+llama-index-core==0.14.26
+llama-index-embeddings-huggingface==0.9.0
+llama-index-llms-ollama==0.12.0
+chromadb==1.5.9
+faster-whisper==1.2.1
+# PyAV 19 removed metadata_errors, which faster-whisper 1.2.1 still uses.
+av==16.0.1
+# Bound the transformer stack used by the local embedding adapter.
+sentence-transformers==5.2.0
+transformers==4.57.6
+torch==2.9.1
+# Ollama imports an HTTP client even in environments with SOCKS proxy variables.
+socksio==1.0.0
