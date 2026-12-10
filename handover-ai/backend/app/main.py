@@ -56,7 +56,8 @@ class BodyLimitMiddleware:
         await self.app(scope,limited_receive,send)
 
 
-app=FastAPI(title='Handover AI',version=__version__,lifespan=lifespan,
+app=FastAPI(title='Handover AI - Version 2',version=__version__,lifespan=lifespan,
+
             description='Local project knowledge, approved document changes, meetings and handover summaries.')
 app.add_middleware(BodyLimitMiddleware)
 app.add_middleware(CORSMiddleware,allow_origins=[x.strip() for x in settings.cors_origins.split(',') if x.strip()],
