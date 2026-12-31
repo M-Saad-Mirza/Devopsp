@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HandoverAI · Trained model</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#13233a;font:16px/1.55 system-ui}main{margin:5vh auto;width:min(92%,790px)}header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}b{font-size:22px;letter-spacing:-.7px}small{color:#136556;background:#ddf4ec;padding:6px 12px;border-radius:24px}h1{font-size:clamp(26px,5vw,36px);letter-spacing:-1px;margin:32px 0 6px}p,footer{color:#56657d;margin:0 0 18px}form{padding:clamp(16px,4vw,30px);background:white;border:1px solid #dfe5ee;border-radius:18px}label{font-weight:650}input,textarea{display:block;border:1px solid #c9d4e4;border-radius:9px;width:100%;padding:12px;font:inherit;color:inherit;margin:7px 0 18px}textarea{resize:vertical}button{font:inherit;background:#354ac8;border:0;color:white;padding:10px 20px;border-radius:9px;cursor:pointer}button:disabled{opacity:.6}output{display:block;margin-top:20px;padding:16px;border-radius:10px;background:#eef1ff;white-space:pre-wrap;overflow-wrap:anywhere}footer{margin-top:18px;font-size:14px}
+</style>
+<main><header><b>HandoverAI</b><small>Trained adapter loaded</small></header>
+<h1>Ask about a project</h1><p>Paste a short project note and ask a question about it.</p>
+<form><label>Project note<textarea required rows="5" id="context">The Atlas handover is scheduled for Friday. Nadia will lead the review. Saad will prepare the documents.</textarea></label>
+<label>Question<input required id="question" value="Who will lead the review?"></label>
+<button>Get answer →</button><output aria-live="polite">Your answer will appear here.</output></form>
+<footer>Qwen2.5 0.5B Instruct · LoRA · 1,000 Colab updates<br>Check important details against your original note.</footer></main>
+<script>
+const form=document.querySelector('form'),button=form.querySelector('button'),result=form.querySelector('output')
+form.onsubmit=async event=>{
+ event.preventDefault()
+ button.disabled=true
+ result.textContent='Reading the note…'
+ try{
+ const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({context:document.querySelector('#context').value,question:document.querySelector('#question').value})})
+ const data=await response.json()
+ result.textContent=data.error||data.answer||'No answer returned. Try a more specific question.'
+ }catch{result.textContent='Connection lost. Check that the Python server is running.'}
+ finally{button.disabled=false}
+}
+</script></html>
