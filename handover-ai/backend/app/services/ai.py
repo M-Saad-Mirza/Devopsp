@@ -1,6 +1,6 @@
 """Local AI with SQL-authorized retrieval, source citations and explicit failures.
 
-There is no production mock/fallback model. Large packages are imported lazily;
+The trained chatbot is the default; Ollama is an optional explicit fallback. Large packages are imported lazily;
 document workflows work without them, while AI actions return a useful 503.
 """
 from __future__ import annotations
@@ -86,6 +86,7 @@ class LocalAI:
         self._generation_lock = threading.Lock()
         self._collection = self._embedding = self._splitter = self._whisper = None
         self._ready: dict[str, str] = {}
+        self._trained = None
 
     def health(self) -> dict:
         """Check availability without loading large models or downloading anything."""
@@ -113,6 +114,14 @@ class LocalAI:
             result["model"] = "ready" if requested in names or f"{requested}:latest" in names else "not_pulled"
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             pass
+        result["ollama_model_status"] = result["model"]
+        result["chat_provider"] = getattr(self.settings, "chat_provider", "ollama")
+        result["ollama_fallback"] = getattr(self.settings, "ollama_fallback", False)
+        if result["chat_provider"] == "trained":
+            from app.services.trained import ready
+            result["model_name"] = "HandoverAI (Qwen2.5-0.5B + 1000-update LoRA)"
+            result["model"] = ("ready" if ready(self.settings) else "model_missing") if all(
+                _installed(m) for m in ("torch", "transformers", "peft")) else "not_installed"
         return result
 
     def _components(self):
@@ -298,6 +307,37 @@ class LocalAI:
         indexed = [{k: source[k] for k in ("source_type", "source_id", "revision")} for source in sources]
         if not citations:
             return {"answer": NO_ANSWER, "citations": [], "indexed_sources": indexed}
+        if getattr(self.settings, "chat_provider", "ollama") == "trained":
+            try:
+                result = self._trained_answer(question, citations)
+                if result:
+                    answer, citation = result
+                    return {"answer": answer + " [1]", "citations": [citation], "indexed_sources": indexed}
+                if not self.settings.ollama_fallback:
+                    return {"answer": NO_ANSWER, "citations": [], "indexed_sources": indexed}
+            except AIError:
+                if not self.settings.ollama_fallback:
+                    raise
+                log.warning("Trained chatbot failed; using the explicitly enabled Ollama fallback.")
+        return self._ollama_answer(question, citations, indexed, history)
+
+    def _trained_answer(self, question, citations):
+        if not self._generation_lock.acquire(timeout=1):
+            raise AIError("The local model is busy. Wait for the current AI request and try again.")
+        try:
+            if self._trained is None:
+                from app.services.trained import TrainedModel
+                self._trained = TrainedModel(self.settings)
+            return self._trained.answer(question, citations)
+        except AIError:
+            raise
+        except Exception as exc:
+            log.exception("Trained model inference failed")
+            raise AIError("The trained chatbot could not load or answer. Prepare the trained base model and check available memory.") from exc
+        finally:
+            self._generation_lock.release()
+
+    def _ollama_answer(self, question, citations, indexed, history):
         evidence = "\n\n".join(f"[{i}] {c['title']} — {c['locator']}\n{c['excerpt']}" for i, c in enumerate(citations, 1))
         system = (
             "You are Handover AI, a project knowledge assistant. Use only the supplied EVIDENCE. "

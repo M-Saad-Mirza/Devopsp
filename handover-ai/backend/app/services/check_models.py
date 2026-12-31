@@ -15,7 +15,7 @@ from app.services.ai import AIError, get_ai, source_key
 
 def main():
     parser = argparse.ArgumentParser(description="Verify the configured local Handover AI models.")
-    parser.add_argument("--full", action="store_true", help="Run real embedding, retrieval and Ollama inference on a tiny temporary source")
+    parser.add_argument("--full", action="store_true", help="Run real embedding, retrieval and configured chatbot inference on a tiny temporary source")
     parser.add_argument("--audio", type=Path, help="Transcribe a local audio sample with the real speech model")
     args = parser.parse_args()
     ai = get_ai()
@@ -24,8 +24,8 @@ def main():
     source = None
     try:
         if args.full:
-            if health["ollama"] != "online" or health["model"] != "ready":
-                raise AIError(f"Start Ollama and pull {ai.settings.ollama_model} before running the full check.")
+            if health["model"] != "ready":
+                raise AIError("The configured chatbot is not ready. Prepare its model first.")
             # Negative IDs are reserved for this isolated diagnostic, never SQL project IDs.
             source = {"company_id": -1, "project_id": -1, "source_type": "document",
                       "source_id": -int(uuid.uuid4().hex[:12], 16), "revision": 1,

@@ -13,3 +13,6 @@ transformers==4.57.6
 torch==2.9.1
 # Ollama imports an HTTP client even in environments with SOCKS proxy variables.
 socksio==1.0.0
+
+# LoRA adapter inference
+peft==0.17.1

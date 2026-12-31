@@ -9,10 +9,10 @@ Install the 64-bit editions and reopen your terminal after installation:
 | Python 3.12 recommended; 3.11 also accepted by setup | FastAPI and the local processing pipeline | https://www.python.org/downloads/windows/ |
 | Node.js 22.12+ or 24 LTS | Build React and run Electron | https://nodejs.org/en/download |
 | PostgreSQL | Store users, projects, files, requests, and history | https://www.postgresql.org/download/windows/ |
-| Ollama | Run the local language model | https://ollama.com/download/windows |
+| Ollama (optional for chat) | Fallback, summaries and meeting item extraction | https://ollama.com/download/windows |
 | VS Code | Read and edit the project | https://code.visualstudio.com/download |
 
-Select the Python launcher during Python installation. Keep the PostgreSQL password you create; the project setup will ask for it. Open Ollama so its local service is available. Docker is not used.
+Select the Python launcher during Python installation. Keep the PostgreSQL password you create; the project setup will ask for it. Open Ollama if using its generation features. Docker is not used.
 
 Check the tools in PowerShell:
 
@@ -50,7 +50,7 @@ Setup performs the following work:
 4. Writes a private `.env` with a new random JWT signing key. Existing `.env` files are kept as they are.
 5. Installs optional AI dependencies, installs the frontend dependencies from its lockfile, and builds the frontend.
 6. Creates the application schema and, with `-Demo`, the demonstration accounts and sample project.
-7. With `-DownloadModels`, pulls the configured model (default `qwen2.5:3b`) into the configured Ollama service and prepares the embedding and Whisper caches.
+7. With `-DownloadModels`, prepares the trained Qwen base, embedding and Whisper caches. Add `-Ollama` to pull the configured Ollama model.
 8. With `-Desktop`, installs the Electron shell dependencies.
 
 Use a **fresh database name**, for example `handover_ai_v2`. The old backend used different entities and identifiers. This package does not run destructive migration commands against the original schema.
@@ -124,7 +124,7 @@ This is useful for checking the UI, authentication, uploads, approvals, project 
 
 ## 6. Add or prepare AI after core setup
 
-With Ollama installed and open:
+Prepare the trained chatbot and other local models (Ollama is optional for chat):
 
 ```powershell
 .\setup.ps1 -InstallAI -DownloadModels -InitOnly
@@ -136,10 +136,10 @@ For the default model configuration, equivalent manual commands from the project
 backend\.venv\Scripts\python.exe -m pip install -r backend\requirements-ai.txt
 ollama pull qwen2.5:3b
 cd backend
-.\.venv\Scripts\python.exe -m app.services.prepare_models --embeddings --whisper
+.\.venv\Scripts\python.exe -m app.services.prepare_models --trained --embeddings --whisper
 ```
 
-Use the **Settings** service status to check the configured Ollama model, embedding cache, and Whisper cache. Restart the backend after changing model configuration. Reindex documents when changing embedding models; embeddings from different models are not interchangeable.
+Use the **Settings** service status to check the configured chatbot model, embedding cache, and Whisper cache. Restart the backend after changing model configuration. Reindex documents when changing embedding models; embeddings from different models are not interchangeable.
 
 For a Linux development machine using CPU-only PyTorch, you can first install `torch==2.9.1` from `https://download.pytorch.org/whl/cpu` into the backend virtual environment, then install `requirements-ai.txt`. This avoids pulling a CUDA stack you do not intend to use. The Windows instructions above use the normal Windows wheels.
 
@@ -219,7 +219,7 @@ The demo is not a hosted public service. The provided launcher binds only to `12
 | Port 8000 is in use | Stop this project's instance with `stop.ps1`, or use `start.ps1 -Port 8001`. |
 | Frontend not built | Run `npm ci` then `npm run build` in `frontend/`. |
 | Electron cannot connect | Start the backend first; confirm `/api/health` in the browser. |
-| AI unavailable | Open Ollama, pull the configured model, install AI dependencies, and prepare caches. |
+| AI unavailable | Install AI dependencies and prepare local models. For Ollama features, open Ollama and pull the configured model. |
 | Document indexing failed | Read its status; fix the model/dependency issue, then PM uses Reindex. The upload is retained. |
 | Empty PDF rejected | The PDF may be scanned image pages. Provide a text-searchable PDF; OCR is not included. |
 | Meeting processing failed | Check audio type, the 100 MB/two-hour limits, and local models, then retry. If duration is unknown, export as WAV/MP3. PM can correct the transcript before approval. |

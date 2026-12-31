@@ -18,3 +18,7 @@ coverage/
 .coverage
 .pytest_cache/
 
+
+backend/.venv.incomplete.*
+
+frontend/*.tsbuildinfo

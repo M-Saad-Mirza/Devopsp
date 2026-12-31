@@ -50,7 +50,7 @@ try {
     } elseif (-not $NoBrowser) { Start-Process $appUrl }
     Write-Host "Handover AI is running at $appUrl" -ForegroundColor Green
     Write-Host "API reference: $appUrl/docs | Stop this project: .\stop.ps1"
-    Write-Host "Keep PostgreSQL and Ollama running while using their features."
+    Write-Host "Keep PostgreSQL running if configured, and Ollama running only for its optional generation features."
 } catch {
     Write-Host ("Start stopped: " + $_.Exception.Message) -ForegroundColor Red
     exit 1

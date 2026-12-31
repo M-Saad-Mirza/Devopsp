@@ -4,9 +4,13 @@ A local project handover application with a React interface, a FastAPI backend, 
 
 **This package runs without Docker.** It is a rebuild of the supplied backend with a new schema. Use a fresh database such as `handover_ai_v2`; keep the original project and database as a backup.
 
+## Run with the trained chatbot
+
+See [trained HandoverAI setup for Codespaces and Windows](docs/TRAINED_MODEL.md). The trained LoRA chatbot is the default; Ollama is optional for chat and still used for generative summaries and meeting extraction.
+
 ## Start on Windows
 
-Install **64-bit Python 3.12** (3.11 is also supported by the setup), **Node.js 22.12+ or 24 LTS**, **PostgreSQL**, and **Ollama**. Open Ollama so its local service is running. VS Code is recommended for reading and changing the source.
+Install **64-bit Python 3.12** (3.11 is also supported by the setup), **Node.js 22.12+ or 24 LTS**, **PostgreSQL** (or SQLite quick start). Install and open Ollama only if you want its generation features. VS Code is recommended for reading and changing the source.
 
 Extract the ZIP to a normal writable folder, open that `handover-ai` folder in VS Code, and open a PowerShell terminal. Run:
 
@@ -87,7 +91,7 @@ The server enforces these rules. Hiding a button is not the permission check. A 
 | API and data model | FastAPI, Pydantic, SQLAlchemy |
 | Main database | PostgreSQL; explicit SQLite mode for local evaluation/tests |
 | Local RAG | LlamaIndex, ChromaDB, BAAI/bge-small-en-v1.5 embeddings |
-| Local language model | Ollama with `qwen2.5:3b` |
+| Local language model | Trained Qwen2.5-0.5B LoRA for chat; Ollama optional for chat and required for summaries/extraction |
 | Transcription | faster-whisper with the configured local model |
 | File extraction | PyMuPDF, python-docx, openpyxl |
 
@@ -149,7 +153,7 @@ The generated executable is in `desktop/release/`. It opens the local backend; i
 
 ## Data and evaluation boundaries
 
-Documents, extracted text, transcripts, chat messages, and handover summaries stay on the configured machine by default. Model downloads require internet during preparation. Runtime model calls use the configured Ollama service; the provided configuration points to loopback. Initial setup creates no external messaging integration.
+Documents, extracted text, transcripts, chat messages, and handover summaries stay on the configured machine by default. Model downloads require internet during preparation. Chat inference is in-process by default. Optional Ollama calls use the configured loopback service. Initial setup creates no external messaging integration.
 
 Back up the PostgreSQL database **and** `backend/data`, and keep the private `.env` in your secure backup. The original database is not automatically migrated into this fresh schema. Detailed recovery guidance is in [the setup guide](docs/SETUP_WINDOWS.md#backup-and-recovery).
 

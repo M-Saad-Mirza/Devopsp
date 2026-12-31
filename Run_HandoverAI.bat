@@ -1,7 +1,13 @@
 @echo off
 setlocal
 cd /d "%~dp0fine_tuning\trained" || goto failed
-if exist ".venv\Scripts\python.exe" goto install
+if exist ".venv\Scripts\python.exe" (
+  ".venv\Scripts\python.exe" -m pip --version >nul 2>&1
+  if not errorlevel 1 goto install
+)
+if exist ".venv" (
+  ren ".venv" ".venv.incomplete.%RANDOM%.%RANDOM%" || goto failed
+)
 py -3.12 -m venv .venv
 if not errorlevel 1 goto install
 py -3.11 -m venv .venv

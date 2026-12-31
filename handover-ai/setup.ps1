@@ -5,12 +5,24 @@ param(
     [switch]$InstallAI,
     [switch]$DownloadModels,
     [switch]$Desktop,
+    [switch]$Ollama,
     [switch]$InitOnly
 )
 . (Join-Path $PSScriptRoot "scripts\common.ps1")
 
 try {
     Assert-Node
+    if (Test-Path $BackendPython) {
+        $previousPreference = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        try { & $BackendPython -m pip --version 2>$null; $pipStatus = $LASTEXITCODE }
+        finally { $ErrorActionPreference = $previousPreference }
+        if ($pipStatus -ne 0) {
+            Move-Item (Join-Path $BackendRoot ".venv") (Join-Path $BackendRoot (".venv.incomplete." + [guid]::NewGuid().ToString("N")))
+        }
+    } elseif (Test-Path (Join-Path $BackendRoot ".venv")) {
+        Move-Item (Join-Path $BackendRoot ".venv") (Join-Path $BackendRoot (".venv.incomplete." + [guid]::NewGuid().ToString("N")))
+    }
     if (-not (Test-Path $BackendPython)) {
         $python = Find-SupportedPython
         Invoke-CheckedNative -FilePath $python.Command -ArgumentList (@($python.Prefix) + @("-m", "venv", (Join-Path $BackendRoot ".venv")))
@@ -24,7 +36,8 @@ try {
     if ($SQLite) { $configureArguments += "--sqlite" }
     Invoke-CheckedNative -FilePath $BackendPython -ArgumentList $configureArguments
 
-    if ($InstallAI -or $DownloadModels) {
+    if ($InstallAI -or $DownloadModels -or $Ollama) {
+        Invoke-CheckedNative -FilePath $BackendPython -ArgumentList @("-m", "pip", "install", "torch==2.9.1", "--index-url", "https://download.pytorch.org/whl/cpu")
         Invoke-CheckedNative -FilePath $BackendPython -ArgumentList @("-m", "pip", "install", "-r", (Join-Path $BackendRoot "requirements-ai.txt"))
     }
     Push-Location $FrontendRoot
@@ -41,8 +54,11 @@ try {
         elseif ($InitOnly) { $bootstrapArguments += "--init-only" }
         Invoke-CheckedNative -FilePath $BackendPython -ArgumentList $bootstrapArguments
         if ($DownloadModels) {
+            Invoke-CheckedNative -FilePath $BackendPython -ArgumentList @("-m", "app.services.prepare_models", "--trained", "--embeddings", "--whisper")
+        }
+        if ($Ollama) {
             if (-not (Get-Command ollama -ErrorAction SilentlyContinue)) {
-                throw "Install and open Ollama first. Then rerun setup with -DownloadModels. Your existing .env and data will be kept."
+                throw "Install and open Ollama first. Then rerun setup with -Ollama. Your existing .env and data will be kept."
             }
             $modelConfigJson = & $BackendPython -c "from app.config import get_settings; import json; s=get_settings(); print(json.dumps({'model':s.ollama_model, 'host':s.ollama_base_url}))"
             if ($LASTEXITCODE -ne 0) { throw "Could not read the configured local model settings from backend/.env." }
@@ -52,7 +68,6 @@ try {
                 $env:OLLAMA_HOST = [string]$modelConfig.host
                 Invoke-CheckedNative -FilePath "ollama" -ArgumentList @("pull", [string]$modelConfig.model)
             } finally { $env:OLLAMA_HOST = $previousOllamaHost }
-            Invoke-CheckedNative -FilePath $BackendPython -ArgumentList @("-m", "app.services.prepare_models", "--embeddings", "--whisper")
         }
     } finally { Pop-Location }
 

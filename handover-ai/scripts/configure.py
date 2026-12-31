@@ -63,6 +63,8 @@ def main() -> int:
         "DATABASE_URL": url,
         "SECRET_KEY": secrets.token_urlsafe(48),
         "DATA_DIR": "data",
+        "CHAT_PROVIDER": "trained",
+        "OLLAMA_FALLBACK": "false",
         "OLLAMA_BASE_URL": "http://127.0.0.1:11434",
         "OLLAMA_MODEL": "qwen2.5:3b",
         "EMBEDDING_MODEL": "BAAI/bge-small-en-v1.5",
